@@ -1,0 +1,16 @@
+{
+  "default": "deny",
+  "allow": [
+    "calculator",
+    "current_time",
+    "list_files",
+    "read_file",
+    "search_files",
+    "load_skill",
+    "update_plan",
+    "get_plan",
+    "delegate_task"
+  ],
+  "ask": ["write_file", "edit_file", "run_command:git"],
+  "deny": ["mcp_*", "run_command:rm"]
+}

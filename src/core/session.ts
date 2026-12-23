@@ -1,3 +1,4 @@
+import { ContextCompactor } from '../advanced/context.ts'
 import type { Message, ModelProvider } from '../models/provider.ts'
 import { AgentLoop, type AgentEvent, type LoopOptions } from './loop.ts'
 
@@ -10,9 +11,11 @@ export class ChatSession {
   private readonly system: string
   private busy = false
   private readonly projectContext?: string
+  private readonly compactor?: ContextCompactor
 
   constructor(provider: ModelProvider, system = '你是一位乐于助人的 AI 助手。', options: SessionOptions = {}) {
     this.loop = new AgentLoop(provider, options)
+    this.compactor = options.maxContextChars === undefined ? undefined : new ContextCompactor(provider, options.maxContextChars)
     this.projectContext = options.projectContext
     this.system = system
     this.messages = this.initialMessages()
@@ -41,9 +44,14 @@ export class ChatSession {
       : text
     const user: Message = { role: 'user', content }
     try {
-      const added = yield* this.loop.run([...this.history, user], signal)
+      const compacted = await this.compactor?.compact(this.history, user, this.projectContext, signal)
+      const history = compacted?.history ?? this.history
+      if (compacted?.usage) yield { type: 'usage', usage: compacted.usage }
+      if (compacted?.removedMessages) yield { type: 'context-compacted', removedMessages: compacted.removedMessages, beforeChars: compacted.beforeChars, afterChars: compacted.afterChars }
+      const added = yield* this.loop.run([...history, user], signal)
       signal?.throwIfAborted()
-      this.messages.push(user, ...added)
+      // 压缩与新历史同一提交边界；失败不会丢弃原始会话。
+      this.messages = [...history, user, ...added]
     } finally {
       this.busy = false
     }

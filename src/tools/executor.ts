@@ -41,7 +41,7 @@ export class ToolExecutor {
     const started = performance.now()
     let result: ToolResult
     let allowed = true
-    try { allowed = await this.hooks?.beforeToolCall?.(structuredClone(event)) !== false }
+    try { allowed = await this.hooks?.beforeToolCall?.(structuredClone(event), context.signal) !== false }
     catch { this.hookError('before'); allowed = false }
     context.signal?.throwIfAborted()
     if (!allowed) result = failure('PERMISSION_DENIED', 'Hook 拒绝了本次工具调用')

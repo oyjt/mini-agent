@@ -169,3 +169,52 @@ describe('扩展 CLI 权限', () => {
     } finally { clearTimeout(timeout) }
   }, 10000)
 })
+
+describe('Advanced CLI', () => {
+  it('使用 Mock HTTP 模型完成计划、独立子 Agent 调用和最终回填', async () => {
+    const requests: Array<{ messages: Array<Record<string, unknown>>; tools: Array<{ function: { name: string } }> }> = []
+    const server = createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      requests.push(JSON.parse(body))
+      const calls: Array<{ name: string; args: unknown } | undefined> = [
+        { name: 'update_plan', args: { steps: [{ id: 'a', title: '计算', status: 'in_progress' }] } },
+        { name: 'delegate_task', args: { role: 'review', task: '验证 27 × 34' } },
+        { name: 'calculator', args: { operation: 'multiply', a: 27, b: 34 } },
+        undefined,
+        { name: 'update_plan', args: { steps: [{ id: 'a', title: '计算', status: 'completed' }] } },
+      ]
+      const index = requests.length - 1
+      const call = calls[index]
+      const choice = call
+        ? { delta: { tool_calls: [{ index: 0, id: 'c' + index, function: { name: call.name, arguments: JSON.stringify(call.args) } }] }, finish_reason: 'tool_calls' }
+        : { delta: { content: index === 3 ? '子任务结果 918' : '任务完成 918' }, finish_reason: 'stop' }
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      res.end('data: ' + JSON.stringify({ choices: [choice] }) + '\n\ndata: [DONE]\n\n')
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') throw new Error('本地 Mock 地址不可用')
+      const child = spawn(process.execPath, ['src/cli/index.ts', '--coding', '--advanced', '--no-project-context', '--permissions', 'permissions.example.json', '规划并委派任务'], {
+        env: { ...process.env, OPENAI_API_KEY: 'mock', OPENAI_MODEL: 'mock', OPENAI_BASE_URL: 'http://127.0.0.1:' + address.port },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      let stdout = '', stderr = ''
+      child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk })
+      child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk })
+      const timeout = setTimeout(() => child.kill(), 10000)
+      try {
+        expect((await once(child, 'close'))[0]).toBe(0)
+        expect(requests).toHaveLength(6)
+        expect(requests[2]?.tools.map(tool => tool.function.name)).toEqual(['calculator', 'current_time', 'list_files', 'read_file', 'search_files'])
+        expect(requests[2]?.messages.at(-1)).toEqual({ role: 'user', content: '验证 27 × 34' })
+        expect(JSON.parse(requests[3]?.messages.at(-1)?.content as string)).toMatchObject({ ok: true, value: { result: 918 } })
+        expect(JSON.parse(requests[4]?.messages.at(-1)?.content as string)).toMatchObject({ ok: true, value: { summary: '子任务结果 918' } })
+        expect(stderr).toContain('"status":"completed"')
+        expect(stdout).toContain('任务完成 918')
+      } finally { clearTimeout(timeout) }
+    } finally { server.close() }
+  }, 20000)
+})

@@ -2,7 +2,7 @@
 
 从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。不依赖 LangChain、LangGraph 等 Agent 框架。
 
-当前里程碑：**04 · Extensible Agent**。在 Coding Agent 基础上，新增 MCP、Skills、Hooks 和 AGENTS.md 项目上下文。
+当前里程碑：**05 · Advanced Agent**。在 Extensible Agent 基础上，新增上下文压缩、任务规划、只读 Subagent 和权限策略。
 
 ## 快速开始
 
@@ -117,6 +117,28 @@ MCP 配置不会自动从仓库加载，默认不连接服务。每个服务的�
 
 详见 [第四阶段学习笔记](docs/04-extensible-agent.md)。
 
+## Advanced Agent
+
+```bash
+pnpm advanced
+pnpm advanced --workspace ./src "规划并审查核心模块"
+pnpm advanced --permissions permissions.example.json --trace
+pnpm advanced --context-chars 48000
+```
+
+`pnpm advanced` 等价于 `pnpm chat --coding --advanced`，保留已有 Coding 与 Extensible 工具；`pnpm dev`、`pnpm chat`、`pnpm code` 的原有模式不变，也继续自动读取 .env。
+
+| 能力 | 实现 |
+| --- | --- |
+| Context Compaction | 按消息序列化字符预算压缩早期完整轮次，保留系统约束、项目参考资料与可容纳的近期完整工具链 |
+| Planning | update_plan / get_plan 管理会话中的计划状态 |
+| Subagent | delegate_task 创建独立只读子会话，最多每轮 2 次，每个 4 个模型步骤、5 个工具调用 |
+| Permission Policy | 显式选择 allow / ask / deny 配置，deny 优先，支持工具名、前缀及具体程序名 |
+
+权限策略仅收紧工具是否可以执行，不能绕过写文件、编辑、命令和 MCP 原本的审批。子 Agent 继承父权限策略，不共享主会话历史、不允许写入、命令、MCP 或递归委派。其工具与上下文摘要可能增加模型请求费用。字符预算不是精准 Token 计数；压缩是有损的，不能代替持久化或准确审计。
+
+详见 [第五阶段学习笔记](docs/05-advanced-agent.md)。
+
 ## 目录结构
 
 ```text
@@ -126,6 +148,7 @@ src/
   tools/      工具定义、注册、校验、执行器与内置工具
     coding/   工作区、文件工具、权限审批与命令运行
   extensions/ MCP Client、项目上下文、Skills 和 Hooks
+  advanced/   上下文压缩、计划状态、子 Agent 与权限策略
   cli/        命令行入口
 tests/        Mock 模型、工具执行和 HTTP 流式集成测试
 examples/mcp/ 可运行的 MCP Echo Server
@@ -149,7 +172,7 @@ pnpm check
 - [x] 02 Mini Agent：工具注册、JSON Schema、执行器、Agent Loop、步数限制（[学习笔记](docs/02-mini-agent.md)）
 - [x] 03 Mini Coding Agent：受限文件读取/搜索/编辑、明确授权的命令执行（[学习笔记](docs/03-mini-coding-agent.md)）
 - [x] 04 Extensible Agent：MCP、Skills、Hooks、AGENTS.md（[学习笔记](docs/04-extensible-agent.md)）
-- [ ] 05 Advanced Agent：上下文压缩、规划、Subagent、权限策略
+- [x] 05 Advanced Agent：上下文压缩、规划、Subagent、权限策略（[学习笔记](docs/05-advanced-agent.md)）
 - [ ] 06 Production Agent：持久化、恢复、沙箱、评估与 UI
 
 每个阶段都保持可运行、可验证，避免提前搭建空目录。
