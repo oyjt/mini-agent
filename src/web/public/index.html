@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Mini Agent · 工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><span class="logo">M</span><div><strong>Mini Agent</strong><small>本地智能工作台</small></div></div><span class="badge"><i></i> 本机 · 只读</span></header>
+  <main class="layout">
+    <aside class="side">
+      <div class="panel"><span class="eyebrow">运行环境</span><h2 id="model">连接中…</h2><p id="mode">正在加载</p><p id="session"></p><button id="reset" class="secondary">清空会话</button></div>
+      <div class="panel"><span class="eyebrow">任务计划</span><ul id="plan"><li>暂无计划</li></ul></div>
+      <p class="hint">文件分析、规划和子 Agent 可用。写入文件、执行命令需使用 CLI。</p>
+    </aside>
+    <section class="chat" aria-label="对话">
+      <div id="messages" class="messages" aria-live="polite"><div class="welcome"><span class="symbol">✳</span><h1>开始一个任务</h1><p>提一个问题、分析工作区代码，或让 Agent 制定计划。</p></div></div>
+      <div id="status" class="status" role="status"></div>
+      <form id="composer"><label class="sr-only" for="prompt">你的消息</label><textarea id="prompt" rows="3" maxlength="8000" placeholder="输入你想完成的任务…" required></textarea><div class="actions"><small>Enter 发送 · Shift + Enter 换行</small><button id="stop" type="button" class="secondary" hidden>停止</button><button id="send" type="submit">发送 ↑</button></div></form>
+    </section>
+  </main>
+</body>
+</html>

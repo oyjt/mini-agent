@@ -9,3 +9,6 @@ dist/
 # 用户本地 MCP 配置可能包含私有路径
 mcp.local.json
 permissions.local.json
+
+# 本地会话含对话与工具历史，不提交
+.mini-agent-sessions/

@@ -18,3 +18,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Docker 沙箱集成测试
+        run: |
+          docker pull node:24-bookworm-slim
+          RUN_DOCKER_SANDBOX_TEST=1 pnpm exec vitest run tests/production.test.ts

@@ -7,7 +7,7 @@ export type PermissionRequest =
   | { kind: 'mcp-call'; server: string; tool: string; arguments: Record<string, unknown> }
   | { kind: 'write'; path: string; content: string }
   | { kind: 'edit'; path: string; before: string; after: string }
-  | { kind: 'command'; cwd: string; command: string; args: string[]; timeoutMs: number }
+  | { kind: 'command'; cwd: string; command: string; args: string[]; timeoutMs: number; sandbox?: 'docker'; image?: string }
 
 export type Approve = (request: PermissionRequest, signal?: AbortSignal) => boolean | Promise<boolean>
 

@@ -9,6 +9,13 @@ const planSchema = z.array(z.strictObject({
 
 export type PlanStep = z.output<typeof planSchema>[number]
 
+export function parsePlan(value: unknown): PlanStep[] {
+  if (Array.isArray(value) && value.length === 0) return []
+  const parsed = planSchema.safeParse(value)
+  if (!parsed.success) throw new Error('会话计划格式无效')
+  return parsed.data
+}
+
 /** 计划属于主会话，可跨轮更新，但它不是权限或执行结果。 */
 export class PlanStore {
   private steps: PlanStep[] = []
@@ -17,6 +24,7 @@ export class PlanStore {
   constructor(onChange?: (steps: PlanStep[]) => void) { this.onChange = onChange }
   snapshot(): PlanStep[] { return structuredClone(this.steps) }
   reset(): void { this.steps = [] }
+  restore(value: unknown): void { this.steps = parsePlan(value) }
 
   register(registry: ToolRegistry): void {
     registry.register(defineTool({

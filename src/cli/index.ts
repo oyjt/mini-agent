@@ -1,3 +1,5 @@
+import { SessionStore, sessionScope } from '../production/store.ts'
+import { resolve } from 'node:path'
 import { PlanStore } from '../advanced/plan.ts'
 import { SubagentRunner } from '../advanced/subagent.ts'
 import { PermissionPolicy, readPolicy } from '../advanced/policy.ts'
@@ -14,7 +16,7 @@ import { Workspace } from '../tools/coding/workspace.ts'
 import type { Approve } from '../tools/coding/permission.ts'
 import type { Usage } from '../models/provider.ts'
 
-const help = `mini-agent 0.5 — Advanced Agent
+const help = `mini-agent 0.6 — Production Agent
 用法：
   pnpm dev [消息]
   pnpm chat [--model MODEL] [--system PROMPT] [--usage] [消息]
@@ -26,6 +28,10 @@ const help = `mini-agent 0.5 — Advanced Agent
   pnpm advanced [--workspace DIR] [消息]    启用计划、只读子 Agent 和上下文压缩
   pnpm advanced --permissions permissions.example.json  加载工具权限策略
   pnpm advanced --context-chars 48000      设置上下文字符预算
+  pnpm advanced --session my-task          本地保存/恢复会话
+  pnpm advanced --sandbox docker           在隔离 Docker 容器中运行命令
+  pnpm web --session web-demo              启动本地 Web UI
+  pnpm eval                                执行离线评估
   pnpm chat --max-steps 8                   限制每轮模型调用次数
 配置：OPENAI_API_KEY、OPENAI_MODEL、OPENAI_BASE_URL（可选）
 启动时自动加载项目根目录 .env；已导出的环境变量优先。
@@ -50,6 +56,8 @@ async function main(): Promise<void> {
       advanced: { type: 'boolean' },
       permissions: { type: 'string' },
       'context-chars': { type: 'string' },
+      session: { type: 'string' },
+      sandbox: { type: 'string' },
     },
   })
   if (values.help) { console.log(help); return }
@@ -63,6 +71,8 @@ async function main(): Promise<void> {
   if (values.workspace && !values.coding) throw new Error('--workspace 仅用于 Coding 模式')
   if (values['no-project-context'] && !values.coding) throw new Error('--no-project-context 仅用于 Coding 模式')
   if (values['chat-only'] && (values['mcp-config'] || values.advanced || values.permissions)) throw new Error('纯文本模式不能加载 MCP、Advanced 工具或工具权限策略')
+  if (values.sandbox && (values.sandbox !== 'docker' || !values.coding)) throw new Error('--sandbox 仅支持 Coding 模式下的 docker')
+  if (values.sandbox && values['mcp-config']) throw new Error('沙箱模式不能启动宿主机 MCP 服务')
   const workspace = values.coding ? await Workspace.create(values.workspace ?? process.cwd()) : undefined
   const tty = Boolean(process.stdin.isTTY && process.stderr.isTTY)
   const rl = !positionals.length || ((workspace || values['mcp-config'] || values.permissions) && tty)
@@ -76,7 +86,7 @@ async function main(): Promise<void> {
     process.stderr.write('\n[权限] ' + JSON.stringify(request, null, 2) + '\n')
     if (request.kind === 'mcp-start') process.stderr.write('注意：MCP 服务以当前用户权限启动，仅连接可信程序。\n')
     if (request.kind === 'mcp-call') process.stderr.write('注意：外部工具可能有副作用或传输数据，请检查参数。\n')
-    if (request.kind === 'command') process.stderr.write('注意：命令以当前用户权限执行，不受文件工具边界限制。\n')
+    if (request.kind === 'command') process.stderr.write(request.sandbox === 'docker' ? '命令将在本地 Docker 中使用只读快照运行。\n' : '注意：命令以当前用户权限执行，不受文件工具边界限制。\n')
     process.stderr.write('允许本次操作？输入 yes 确认，其他任意输入拒绝：')
     awaitingApproval = true
     try {
@@ -87,6 +97,7 @@ async function main(): Promise<void> {
   }
   const mcp = new McpManager()
   let session: ChatSession
+  let store: SessionStore | undefined
   let plan: PlanStore | undefined
   let subagent: SubagentRunner | undefined
   let active: AbortController | undefined
@@ -125,6 +136,7 @@ async function main(): Promise<void> {
         }
         if (event.type === 'finish' && event.reason !== 'stop') process.stderr.write('\n[模型] 结束原因：' + event.reason + '\n')
       }
+      if (store) await store.save({ history: session.history, plan: plan?.snapshot() })
       process.stdout.write('\n')
       if (values.usage && sawUsage && usage) process.stderr.write('模型已返回的 Token 总计：' + usage.totalTokens + '\n')
     } finally {
@@ -133,7 +145,7 @@ async function main(): Promise<void> {
   }
 
   try {
-    const registry = values['chat-only'] ? undefined : workspace ? createCodingRegistry(workspace, approve) : createBuiltinRegistry()
+    const registry = values['chat-only'] ? undefined : workspace ? createCodingRegistry(workspace, approve, values.sandbox === 'docker' ? 'docker' : 'host') : createBuiltinRegistry()
     const permission = values.permissions ? new PermissionPolicy(await readPolicy(values.permissions)) : undefined
     const project = workspace && !values['no-project-context'] ? await ProjectContext.load(workspace) : undefined
     if (project && registry) project.register(registry)
@@ -166,6 +178,12 @@ async function main(): Promise<void> {
       maxContextChars: values['context-chars'] === undefined ? (values.advanced ? 48000 : undefined) : Number(values['context-chars']),
       maxSteps: values['max-steps'] === undefined ? undefined : Number(values['max-steps']),
     })
+    if (values.session) {
+      const scope = sessionScope({ mode: values['chat-only'] ? 'chat-only' : values.advanced ? 'advanced' : workspace ? 'code' : 'chat', workspace: workspace?.root, system, project: project?.toPrompt(), model: values.model ?? process.env.OPENAI_MODEL, baseUrl: process.env.OPENAI_BASE_URL, tools: registry?.getDefinitions(), sandbox: values.sandbox, permissions: values.permissions, maxContext: values['context-chars'] })
+      store = await SessionStore.open(resolve('.mini-agent-sessions'), values.session, scope)
+      const saved = await store.load()
+      if (saved) { session.restore(saved.history); plan?.restore(saved.plan); process.stderr.write('[会话] 已恢复 ' + values.session + '\n') }
+    }
     if (positionals.length) {
       await turn(positionals.join(' '))
       return
@@ -182,7 +200,7 @@ async function main(): Promise<void> {
       if (next.done) break
       const line = next.value
       if (line.trim() === '/exit') break
-      if (line.trim() === '/clear') { session.reset(); plan?.reset(); subagent?.resetTurn(); console.log('会话已清空。') }
+      if (line.trim() === '/clear') { session.reset(); plan?.reset(); subagent?.resetTurn(); if (store) await store.save({ history: session.history }); console.log('会话已清空。') }
       else if (line.trim()) {
         try { await turn(line) }
         catch (error) { console.error('\n' + (error instanceof Error ? error.message : '模型调用出错')) }
@@ -191,6 +209,7 @@ async function main(): Promise<void> {
     }
   } finally {
     rl?.close()
+    await store?.close()
     await mcp.close()
     process.off('SIGINT', interrupt)
   }

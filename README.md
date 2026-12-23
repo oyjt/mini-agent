@@ -2,7 +2,7 @@
 
 从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。不依赖 LangChain、LangGraph 等 Agent 框架。
 
-当前里程碑：**05 · Advanced Agent**。在 Extensible Agent 基础上，新增上下文压缩、任务规划、只读 Subagent 和权限策略。
+当前里程碑：**06 · Production Agent（v0.6.0）**。六个教学里程碑全部实现：本地持久化与恢复、可选 Docker 沙箱、离线评估与 Web 工作台。项目仍是学习完整 Agent Harness 的本地单用户实现，不是面向公网的生产服务。
 
 ## 快速开始
 
@@ -139,6 +139,46 @@ pnpm advanced --context-chars 48000
 
 详见 [第五阶段学习笔记](docs/05-advanced-agent.md)。
 
+## Production Agent
+
+### 会话恢复
+
+```bash
+pnpm advanced --session my-task
+# 退出后使用相同模式、配置和 ID 恢复已完成的会话与计划
+pnpm advanced --session my-task
+```
+
+不指定 --session 时仍使用临时会话。保存文件位于项目根目录的 .mini-agent-sessions/，已加入 .gitignore，并从工作区文件工具和沙箱快照中排除。历史可能包含用户消息和工具结果，请勿上传或共享该目录。恢复只读取历史，不重放已完成的命令；中断的轮次不自动重试。
+
+### Docker 命令沙箱（可选）
+
+```bash
+docker pull node:24-bookworm-slim
+pnpm advanced --sandbox docker
+```
+
+经逐次审批后，run_command 在无网络、限资源、非 root 的容器中运行，仅挂载工作区的只读文本快照。Docker 不可用时失败，不回退到宿主机。默认非沙箱模式仍遵循前几个阶段的权限；文件创建和编辑仍在真实工作区且需要单独批准。沙箱模式禁止启动宿主机 MCP 服务。
+
+### Web 工作台
+
+```bash
+pnpm web --session web-demo
+pnpm web --session code-review --workspace ./src --port 3000
+```
+
+打开 **http://127.0.0.1:3000**。支持流式对话、工具状态、任务计划、停止、清空和恢复。API Key 只在服务端读取，Web 不暴露写入、命令、MCP 或授权接口；仅允许本机单用户访问，请勿直接绑定公网。
+
+### 离线评估
+
+```bash
+pnpm eval
+pnpm eval --json
+pnpm check
+```
+
+离线评估使用 Mock 模型，不产生真实 API 费用；CI 运行类型检查、测试、评估及真实 Docker 隔离验证。详细设计与边界见 [第六阶段学习笔记](docs/06-production-agent.md)。
+
 ## 目录结构
 
 ```text
@@ -149,6 +189,8 @@ src/
     coding/   工作区、文件工具、权限审批与命令运行
   extensions/ MCP Client、项目上下文、Skills 和 Hooks
   advanced/   上下文压缩、计划状态、子 Agent 与权限策略
+  production/ 会话存储、消息校验、Docker 沙箱、评估
+  web/        本地 HTTP 服务与 Web 工作台
   cli/        命令行入口
 tests/        Mock 模型、工具执行和 HTTP 流式集成测试
 examples/mcp/ 可运行的 MCP Echo Server
@@ -173,6 +215,6 @@ pnpm check
 - [x] 03 Mini Coding Agent：受限文件读取/搜索/编辑、明确授权的命令执行（[学习笔记](docs/03-mini-coding-agent.md)）
 - [x] 04 Extensible Agent：MCP、Skills、Hooks、AGENTS.md（[学习笔记](docs/04-extensible-agent.md)）
 - [x] 05 Advanced Agent：上下文压缩、规划、Subagent、权限策略（[学习笔记](docs/05-advanced-agent.md)）
-- [ ] 06 Production Agent：持久化、恢复、沙箱、评估与 UI
+- [x] 06 Production Agent：持久化、恢复、沙箱、评估与 UI（[学习笔记](docs/06-production-agent.md)）
 
 每个阶段都保持可运行、可验证，避免提前搭建空目录。

@@ -1,3 +1,4 @@
+import { runSandboxCommand, sandboxImage } from '../../production/sandbox.ts'
 import { z } from 'zod'
 import { createBuiltinRegistry } from '../builtin.ts'
 import { ToolError } from '../errors.ts'
@@ -11,7 +12,7 @@ const textSchema = z.string().max(8000)
 const outputBudget = 10000
 
 /** Coding 模式显式启用；所有可变更状态的工具统一经过审批。 */
-export function createCodingRegistry(workspace: Workspace, approve?: Approve) {
+export function createCodingRegistry(workspace: Workspace, approve?: Approve, sandbox: 'docker' | 'host' = 'host') {
   return createBuiltinRegistry()
     .register(defineTool({
       name: 'list_files',
@@ -107,14 +108,15 @@ export function createCodingRegistry(workspace: Workspace, approve?: Approve) {
     }))
     .register(defineTool({
       name: 'run_command',
-      description: '在工作区根目录运行一个可执行程序，参数须为数组，不自动经 shell 解析；每次需用户确认。',
+      description: sandbox === 'docker' ? '在隔离 Docker 容器中对只读工作区快照运行程序；无网络，每次需用户确认。' : '在工作区根目录运行一个可执行程序，参数须为数组，不自动经 shell 解析；每次需用户确认。',
       schema: z.strictObject({
         command: z.string().min(1).max(200).refine(value => !value.includes('\0')),
         args: z.array(z.string().max(1000).refine(value => !value.includes('\0'))).max(30).default([]),
         timeoutMs: z.number().int().min(100).max(30000).default(10000),
       }),
       async execute({ command, args, timeoutMs }, { signal }) {
-        await requireApproval(approve, { kind: 'command', cwd: workspace.root, command, args, timeoutMs }, signal)
+        await requireApproval(approve, { kind: 'command', cwd: workspace.root, command, args, timeoutMs, ...(sandbox === 'docker' ? { sandbox: 'docker' as const, image: sandboxImage } : {}) }, signal)
+        if (sandbox === 'docker') return runSandboxCommand(workspace, command, args, timeoutMs, signal)
         return runCommand(command, args, workspace.root, timeoutMs, signal)
       },
     }))
