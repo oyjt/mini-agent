@@ -2,7 +2,7 @@
 
 从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。不依赖 LangChain、LangGraph 等 Agent 框架。
 
-当前里程碑：**03 · Mini Coding Agent**。在 Mini Chat 和 Mini Agent 基础上，新增工作区文件工具与逐次操作审批。
+当前里程碑：**04 · Extensible Agent**。在 Coding Agent 基础上，新增 MCP、Skills、Hooks 和 AGENTS.md 项目上下文。
 
 ## 快速开始
 
@@ -90,6 +90,33 @@ pnpm code --workspace /path/to/project "检查 README，提出一个小修改并
 
 详细的工具执行链路与测试案例见 [第三阶段学习笔记](docs/03-mini-coding-agent.md)。
 
+## 扩展 Agent
+
+```bash
+# 自动发现工作区根目录 AGENTS.md 和 .mini-agent/skills
+pnpm code
+
+# 启用示例本地 MCP 服务（启动及每次调用都需要确认）
+pnpm code --mcp-config mcp.example.json
+
+# 使用 Skill 并输出工具 Hook 追踪日志
+pnpm code --trace "请使用 code-review 技能审查项目"
+
+# 不加载项目指令和 Skills
+pnpm code --no-project-context
+```
+
+| 扩展 | 说明 |
+| --- | --- |
+| MCP | 用户显式指定 JSON 配置，使用官方 MCP SDK 连接本地 stdio 服务；工具自动注册为 `mcp_<服务名>_<工具名>` |
+| Skills | 发现 `.mini-agent/skills/<name>/SKILL.md` 的 YAML 元数据；模型按需调用 `load_skill` 读取正文 |
+| Hooks | 在已校验的工具执行前拦截、执行后观察；通过 TypeScript 接口注册，`--trace` 是内置示例 |
+| AGENTS.md | 加载工作区根目录的项目规范，作为低优先级参考资料随首轮用户任务传给模型 |
+
+MCP 配置不会自动从仓库加载，默认不连接服务。每个服务的启动、每次工具调用均需交互确认，非交互模式默认拒绝。项目指令、Skill 正文和外部工具响应不能授予额外权限；当前仅支持可信本地 stdio MCP，不提供远程 HTTP、OAuth、自动安装、MCP Resources 或 Prompts。项目文件和 Skill 内容可能发送给所配置的模型服务，针对不可信工作区建议使用 `--no-project-context`，并仅在确认后读取必要文件。
+
+详见 [第四阶段学习笔记](docs/04-extensible-agent.md)。
+
 ## 目录结构
 
 ```text
@@ -98,8 +125,11 @@ src/
   core/       Agent Loop、多轮会话与历史提交边界
   tools/      工具定义、注册、校验、执行器与内置工具
     coding/   工作区、文件工具、权限审批与命令运行
+  extensions/ MCP Client、项目上下文、Skills 和 Hooks
   cli/        命令行入口
 tests/        Mock 模型、工具执行和 HTTP 流式集成测试
+examples/mcp/ 可运行的 MCP Echo Server
+.mini-agent/skills/ 示例 Skill
 docs/         学习笔记
 ```
 
@@ -118,7 +148,7 @@ pnpm check
 - [x] 01 Mini Chat：模型接口、SSE、CLI、多轮历史、取消、Mock 测试（[学习笔记](docs/01-mini-chat.md)）
 - [x] 02 Mini Agent：工具注册、JSON Schema、执行器、Agent Loop、步数限制（[学习笔记](docs/02-mini-agent.md)）
 - [x] 03 Mini Coding Agent：受限文件读取/搜索/编辑、明确授权的命令执行（[学习笔记](docs/03-mini-coding-agent.md)）
-- [ ] 04 Extensible Agent：MCP、Skills、Hooks、AGENTS.md
+- [x] 04 Extensible Agent：MCP、Skills、Hooks、AGENTS.md（[学习笔记](docs/04-extensible-agent.md)）
 - [ ] 05 Advanced Agent：上下文压缩、规划、Subagent、权限策略
 - [ ] 06 Production Agent：持久化、恢复、沙箱、评估与 UI
 

@@ -1,6 +1,6 @@
 {
   "name": "mini-agent",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "从零实现 TypeScript Agent Runtime 的学习项目",
@@ -23,6 +23,9 @@
   },
   "packageManager": "pnpm@11.25.0",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1",
     "zod": "^4.0.0"
   }
 }

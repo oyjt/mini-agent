@@ -1,3 +1,4 @@
+import type { ToolHooks } from '../extensions/hooks.ts'
 import type { Message, ModelEvent, ModelProvider, ToolCall } from '../models/provider.ts'
 import { ToolExecutor, type ToolResult } from '../tools/executor.ts'
 import { ToolRegistry } from '../tools/registry.ts'
@@ -10,6 +11,7 @@ export interface LoopOptions {
   registry?: ToolRegistry
   maxSteps?: number
   maxToolCalls?: number
+  hooks?: ToolHooks
 }
 
 /** 每一步调用模型；收到工具调用时顺序执行并回填，再次调用模型。 */
@@ -23,7 +25,7 @@ export class AgentLoop {
   constructor(provider: ModelProvider, options: LoopOptions = {}) {
     this.provider = provider
     this.registry = options.registry ?? new ToolRegistry()
-    this.executor = new ToolExecutor(this.registry)
+    this.executor = new ToolExecutor(this.registry, options.hooks)
     this.maxSteps = options.maxSteps ?? 8
     this.maxToolCalls = options.maxToolCalls ?? 16
     if (![this.maxSteps, this.maxToolCalls].every(n => Number.isSafeInteger(n) && n > 0 && n <= 100)) {

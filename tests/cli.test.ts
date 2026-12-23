@@ -152,3 +152,20 @@ describe('Coding CLI', () => {
     }
   }, 10000)
 })
+
+describe('扩展 CLI 权限', () => {
+  it('非交互输入 yes 也不能启动 MCP 服务', async () => {
+    const child = spawn(process.execPath, ['src/cli/index.ts', '--coding', '--mcp-config', 'mcp.example.json', '测试'], {
+      env: { ...process.env, OPENAI_API_KEY: 'mock-key', OPENAI_MODEL: 'mock', OPENAI_BASE_URL: 'http://127.0.0.1:1' },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk })
+    child.stdin.end('yes\n')
+    const timeout = setTimeout(() => child.kill(), 8000)
+    try {
+      expect((await once(child, 'close'))[0]).toBe(1)
+      expect(stderr).toContain('用户未授权本次操作')
+    } finally { clearTimeout(timeout) }
+  }, 10000)
+})
