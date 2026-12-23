@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -94,6 +94,57 @@ describe('自动加载 .env 与工具调用', () => {
         expect(stderr).toContain('calculator 执行成功')
         expect(requests[0]?.model).toBe('from-dotenv')
         expect(requests[1]?.messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'c1', content: '{"ok":true,"value":{"result":918}}' })
+      } finally { clearTimeout(timeout) }
+    } finally {
+      server.close()
+      await rm(directory, { recursive: true, force: true })
+    }
+  }, 10000)
+})
+
+describe('Coding CLI', () => {
+  it('通过 Mock 模型读取工作区，并在非交互模式拒绝写入', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'mini-agent-code-cli-'))
+    await writeFile(join(directory, 'example.txt'), '示例代码')
+    const requests: Array<{ messages: Array<Record<string, unknown>>; tools: Array<{ function: { name: string } }> }> = []
+    const server = createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      requests.push(JSON.parse(body))
+      const calls = [
+        { name: 'read_file', arguments: JSON.stringify({ path: 'example.txt' }) },
+        { name: 'write_file', arguments: JSON.stringify({ path: 'new.txt', content: '不能写入' }) },
+      ]
+      const call = calls[requests.length - 1]
+      const choice = call
+        ? { delta: { tool_calls: [{ index: 0, id: 'c' + requests.length, function: call }] }, finish_reason: 'tool_calls' }
+        : { delta: { content: '已完成只读检查，写入未授权' }, finish_reason: 'stop' }
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      res.end('data: ' + JSON.stringify({ choices: [choice] }) + '\n\ndata: [DONE]\n\n')
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') throw new Error('本地 Mock 地址不可用')
+      const child = spawn(process.execPath, ['src/cli/index.ts', '--coding', '--workspace', directory, '检查文件'], {
+        env: { ...process.env, OPENAI_API_KEY: 'mock', OPENAI_MODEL: 'mock', OPENAI_BASE_URL: 'http://127.0.0.1:' + address.port },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+      child.stdin.end('yes\n')
+      let stdout = ''
+      let stderr = ''
+      child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk })
+      child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk })
+      const timeout = setTimeout(() => child.kill(), 5000)
+      try {
+        expect((await once(child, 'close'))[0]).toBe(0)
+        expect(requests[0]?.tools.map(tool => tool.function.name)).toContain('read_file')
+        expect(JSON.parse(requests[1]?.messages.at(-1)?.content as string)).toMatchObject({ ok: true, value: { lines: [{ line: 1, text: '示例代码' }] } })
+        expect(JSON.parse(requests[2]?.messages.at(-1)?.content as string)).toMatchObject({ ok: false, code: 'PERMISSION_DENIED' })
+        expect(stdout).toContain('已完成只读检查，写入未授权')
+        expect(stderr).toContain('用户未授权本次操作')
+        await expect(readFile(join(directory, 'new.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
       } finally { clearTimeout(timeout) }
     } finally {
       server.close()

@@ -2,7 +2,7 @@
 
 从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。不依赖 LangChain、LangGraph 等 Agent 框架。
 
-当前里程碑：**02 · Mini Agent**。模型交互、多轮会话、流式输出、工具调用和有界 Agent Loop 已实现。
+当前里程碑：**03 · Mini Coding Agent**。在 Mini Chat 和 Mini Agent 基础上，新增工作区文件工具与逐次操作审批。
 
 ## 快速开始
 
@@ -60,7 +60,35 @@ flowchart LR
 
 每轮默认最多调用模型 8 次，最多执行 16 个工具调用。模型发出调用请求，运行时决定是否执行：仅白名单里的工具可运行，输入必须通过 Zod 校验。工具错误会作为结构化结果回填，由模型决定修正或回答；协议错误、取消或步数超限终止本轮。
 
-当前只有两个无副作用内置工具：calculator（四则运算，不使用 eval）和 current_time（UTC 时间）。不支持任意命令、文件或网络工具。需要纯文本对话时使用 `--chat-only`。
+普通 Mini Agent 模式仍只注册两个无副作用工具：calculator（四则运算，不使用 eval）和 current_time（UTC 时间）。需要纯文本对话时使用 `--chat-only`。
+
+## Coding Agent
+
+在已有项目目录中开展代码分析、修改和验证：
+
+```bash
+pnpm code
+pnpm code --workspace ./src "列出并解释核心模块"
+pnpm code --workspace /path/to/project "检查 README，提出一个小修改并验证"
+# 等价于 pnpm chat --coding --workspace /path/to/project
+```
+
+`pnpm dev`、`pnpm chat` 和 `pnpm agent` 保持原有普通模式，`pnpm code` 显式启用 Coding 模式；所有命令仍从 mini-agent 项目根目录加载 .env。未指定 `--workspace` 时使用当前目录。
+
+| 工具 | 作用 | 权限 |
+| --- | --- | --- |
+| list_files | 递归列举文件和目录 | 工作区内读取 |
+| read_file | 按行分页读取文本 | 工作区内读取 |
+| search_files | 字面文本搜索 | 工作区内读取 |
+| write_file | 创建新文件，不覆盖旧文件 | 逐次确认 |
+| edit_file | 精确替换唯一匹配的文本 | 逐次确认 |
+| run_command | 执行程序及参数数组，返回退出码和输出 | 逐次确认 |
+
+每次写入、编辑、执行命令前，终端会展示具体操作；只有输入 `yes` 才允许本次操作，其他输入拒绝。管道或非交互环境默认拒绝这些操作。工具调用被拒绝时，结果会回填模型，不会静默放行。
+
+**安全边界：** 文件工具禁止绝对路径、越界路径、符号链接/硬链接，并跳过常见凭据路径、依赖与构建目录。它不是 OS 沙箱或完整秘密检测器；模型可能接收到所读取的文件内容，请只选择可信的工作区。命令不经 shell 自动解析，但可执行程序仍以当前用户权限运行，能够访问工作区外的资源和网络；请仔细检查每次审批。命令默认仅继承少量系统环境变量、限制输出与运行时长；暂不保证终止整个进程树。当前不支持并发攻击隔离、回滚或持久化。
+
+详细的工具执行链路与测试案例见 [第三阶段学习笔记](docs/03-mini-coding-agent.md)。
 
 ## 目录结构
 
@@ -69,6 +97,7 @@ src/
   models/     统一模型接口、Chat Completions、SSE 解析
   core/       Agent Loop、多轮会话与历史提交边界
   tools/      工具定义、注册、校验、执行器与内置工具
+    coding/   工作区、文件工具、权限审批与命令运行
   cli/        命令行入口
 tests/        Mock 模型、工具执行和 HTTP 流式集成测试
 docs/         学习笔记
@@ -88,7 +117,7 @@ pnpm check
 
 - [x] 01 Mini Chat：模型接口、SSE、CLI、多轮历史、取消、Mock 测试（[学习笔记](docs/01-mini-chat.md)）
 - [x] 02 Mini Agent：工具注册、JSON Schema、执行器、Agent Loop、步数限制（[学习笔记](docs/02-mini-agent.md)）
-- [ ] 03 Mini Coding Agent：受限文件读取/搜索/编辑、明确授权的命令执行
+- [x] 03 Mini Coding Agent：受限文件读取/搜索/编辑、明确授权的命令执行（[学习笔记](docs/03-mini-coding-agent.md)）
 - [ ] 04 Extensible Agent：MCP、Skills、Hooks、AGENTS.md
 - [ ] 05 Advanced Agent：上下文压缩、规划、Subagent、权限策略
 - [ ] 06 Production Agent：持久化、恢复、沙箱、评估与 UI

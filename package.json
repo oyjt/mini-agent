@@ -1,6 +1,6 @@
 {
   "name": "mini-agent",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "从零实现 TypeScript Agent Runtime 的学习项目",
@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && pnpm test",
-    "agent": "node --env-file-if-exists=.env src/cli/index.ts"
+    "agent": "node --env-file-if-exists=.env src/cli/index.ts",
+    "code": "node --env-file-if-exists=.env src/cli/index.ts --coding"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
