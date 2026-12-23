@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: #ffffff; --foreground: #202123;
+  --card: #ffffff; --card-foreground: #202123;
+  --popover: #ffffff; --popover-foreground: #202123;
+  --primary: #252525; --primary-foreground: #ffffff;
+  --secondary: #f4f4f4; --secondary-foreground: #252525;
+  --muted: #f5f5f5; --muted-foreground: #6e6e77;
+  --accent: #ededed; --accent-foreground: #202123;
+  --destructive: #b42318; --destructive-foreground:#fff; --border: #e6e6e6; --input: #e6e6e6; --ring: #20856a;
+  --sidebar: #f8f8f8; --sidebar-accent: #e8e8e8; --radius: .65rem;
+}
+.dark {
+  color-scheme: dark;
+  --background: #212121; --foreground: #ececec;
+  --card: #262626; --card-foreground: #ececec;
+  --popover: #262626; --popover-foreground: #ececec;
+  --primary: #ececec; --primary-foreground: #212121;
+  --secondary: #2b2b2b; --secondary-foreground: #ececec;
+  --muted: #2b2b2b; --muted-foreground: #b1b1b1;
+  --accent: #303030; --accent-foreground: #ececec;
+  --destructive: #fca5a5; --destructive-foreground:#212121; --border: #393939; --input: #393939; --ring: #8cd2b8;
+  --sidebar: #171717; --sidebar-accent: #333333;
+}
+@theme inline {
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-destructive-foreground:var(--destructive-foreground); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar); --color-sidebar-accent: var(--sidebar-accent);
+  --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px);
+}
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft Yahei",sans-serif; }
+  button:not(:disabled){cursor:pointer}
+  button:disabled{cursor:not-allowed}
+  #root{height:100dvh}
+}
+.message-markdown{font-size:15px;line-height:1.85;overflow-wrap:anywhere}
+.message-markdown p{margin:0 0 1rem}
+.message-markdown h1,.message-markdown h2,.message-markdown h3{margin:1rem 0 .5rem;font-weight:650;letter-spacing:-.02em;line-height:1.5}
+.message-markdown h1{font-size:1.4rem}.message-markdown h2{font-size:1.2rem}.message-markdown h3{font-size:1.06rem}
+.message-markdown ul{list-style:disc;padding-left:1.4rem;margin:.6rem 0 1rem}.message-markdown ol{list-style:decimal;padding-left:1.4rem;margin:.6rem 0 1rem}.message-markdown li{margin:.25rem 0}
+.message-markdown :not(pre)>code{background:var(--muted);border-radius:5px;padding:2px 5px;font-size:.85em}
+.message-markdown a{text-decoration:underline;text-underline-offset:3px}
+.message-markdown blockquote{border-left:3px solid var(--border);padding-left:1rem;color:var(--muted-foreground);margin:1rem 0}
+.message-markdown table{display:block;overflow:auto;border-collapse:collapse;max-width:100%;margin:1rem 0}.message-markdown td,.message-markdown th{border:1px solid var(--border);padding:7px 10px;text-align:left}
+.message-markdown hr{border-color:var(--border);margin:1rem 0}
+.plan-progress{appearance:none;height:5px;border-radius:99px;background:var(--border);overflow:hidden;display:block}.plan-progress::-webkit-progress-bar{background:var(--border)}.plan-progress::-webkit-progress-value{background:#20856a;border-radius:99px}.plan-progress::-moz-progress-bar{background:#20856a;border-radius:99px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

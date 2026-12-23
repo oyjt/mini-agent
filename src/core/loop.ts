@@ -6,7 +6,7 @@ import { ToolRegistry } from '../tools/registry.ts'
 
 export type AgentEvent = ModelEvent
   | { type: 'context-compacted'; removedMessages: number; beforeChars: number; afterChars: number }
-  | { type: 'tool-start'; name: string; id: string; step: number }
+  | { type: 'tool-start'; name: string; id: string; step: number; arguments?: string }
   | { type: 'tool-result'; name: string; id: string; result: ToolResult }
 
 export interface LoopOptions {
@@ -87,7 +87,7 @@ export class AgentLoop {
       added.push({ role: 'assistant', content: text, toolCalls: calls })
       for (const call of calls) {
         signal?.throwIfAborted()
-        yield { type: 'tool-start', id: call.id, name: call.name, step }
+        yield { type: 'tool-start', id: call.id, name: call.name, step, arguments: call.arguments }
         const result = await this.executor.execute(call, { signal })
         added.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify(result) })
         yield { type: 'tool-result', id: call.id, name: call.name, result }

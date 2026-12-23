@@ -12,3 +12,6 @@ permissions.local.json
 
 # 本地会话含对话与工具历史，不提交
 .mini-agent-sessions/
+
+# Vite 本地构建输出
+.mini-agent-web-dist/

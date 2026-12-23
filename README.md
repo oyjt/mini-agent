@@ -2,7 +2,7 @@
 
 从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。不依赖 LangChain、LangGraph 等 Agent 框架。
 
-当前里程碑：**06 · Production Agent（v0.6.0）**。六个教学里程碑全部实现：本地持久化与恢复、可选 Docker 沙箱、离线评估与 Web 工作台。项目仍是学习完整 Agent Harness 的本地单用户实现，不是面向公网的生产服务。
+当前里程碑：**06 · Production Agent（v0.7.0）**。六个教学里程碑全部实现：本地持久化与恢复、可选 Docker 沙箱、离线评估与 Web 工作台。项目仍是学习完整 Agent Harness 的本地单用户实现，不是面向公网的生产服务。
 
 ## 快速开始
 
@@ -160,14 +160,35 @@ pnpm advanced --sandbox docker
 
 经逐次审批后，run_command 在无网络、限资源、非 root 的容器中运行，仅挂载工作区的只读文本快照。Docker 不可用时失败，不回退到宿主机。默认非沙箱模式仍遵循前几个阶段的权限；文件创建和编辑仍在真实工作区且需要单独批准。沙箱模式禁止启动宿主机 MCP 服务。
 
-### Web 工作台
+### Web 工作台（ChatGPT 风格）
 
 ```bash
-pnpm web --session web-demo
+pnpm web
+# 指定初始会话、只读工作区及端口
 pnpm web --session code-review --workspace ./src --port 3000
+# 隐私模式：多个临时会话，仅保存在内存
+pnpm web --ephemeral
 ```
 
-打开 **http://127.0.0.1:3000**。支持流式对话、工具状态、任务计划、停止、清空和恢复。API Key 只在服务端读取，Web 不暴露写入、命令、MCP 或授权接口；仅允许本机单用户访问，请勿直接绑定公网。
+打开 **http://127.0.0.1:3000**。基于 React、Vite、TypeScript、Tailwind CSS v4 与 shadcn/ui 的工作台支持：
+
+- 流式 Markdown、代码块复制、工具逐次状态和真实耗时、任务计划与偏好主题。
+- 多会话创建、搜索、切换、重命名、清空和需确认的删除；同一运行配置的本地会话可以重启恢复，旧版 Web 会话兼容。
+- PC 可折叠侧栏与右侧任务面板，移动端抽屉；失败/停止的未完成轮次不会自动保存。
+- API Key 仍只在服务端，Web 仍然只读，不暴露写入、命令、MCP 或授权接口。
+
+默认本机保存会话，不需要额外指定 ID；可使用 --ephemeral 不落盘。启动会自动编译前端资源并由 Node.js 服务同源提供，可直接使用原有 pnpm web。仅允许本机访问，请勿直接绑定公网。
+
+前端开发：
+
+```bash
+# 终端 1：启动本地 Runtime API
+pnpm web:api --ephemeral
+# 终端 2：启动 Vite 热更新（浏览器访问 http://127.0.0.1:5173）
+pnpm web:dev
+```
+
+详见 [Web 工作台改造说明](docs/07-web-workbench.md)。
 
 ### 离线评估
 
@@ -190,7 +211,8 @@ src/
   extensions/ MCP Client、项目上下文、Skills 和 Hooks
   advanced/   上下文压缩、计划状态、子 Agent 与权限策略
   production/ 会话存储、消息校验、Docker 沙箱、评估
-  web/        本地 HTTP 服务与 Web 工作台
+  web/        本地 HTTP 服务、会话管理与公开展示协议
+    client/   React + Vite + shadcn/ui 工作台
   cli/        命令行入口
 tests/        Mock 模型、工具执行和 HTTP 流式集成测试
 examples/mcp/ 可运行的 MCP Echo Server

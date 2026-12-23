@@ -16,11 +16,20 @@
       "ES2023",
       "DOM",
       "DOM.Iterable"
-    ]
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/web/client/src/*"
+      ]
+    }
   },
   "include": [
     "src/**/*.ts",
     "examples/**/*.ts",
     "tests/**/*.ts"
+  ],
+  "exclude": [
+    "src/web/client/**"
   ]
 }

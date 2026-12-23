@@ -11,7 +11,7 @@ function fail(message: string): never { throw new ToolError('EXECUTION_FAILED', 
 // 只对工作区文件工具生效，不是完整的操作系统沙箱或秘密扫描器。
 function blocked(name: string): boolean {
   const lower = name.toLowerCase()
-  return ['.git', '.mini-agent-sessions', 'mcp.local.json', 'permissions.local.json', 'node_modules', '.ssh', '.aws', '.gnupg', '.npmrc', '.netrc', '.codex', '.agents', '.claude', 'dist', 'coverage'].includes(lower)
+  return ['.git', '.mini-agent-sessions', '.mini-agent-web-dist', 'mcp.local.json', 'permissions.local.json', 'node_modules', '.ssh', '.aws', '.gnupg', '.npmrc', '.netrc', '.codex', '.agents', '.claude', 'dist', 'coverage'].includes(lower)
     || lower.startsWith('.env') && lower !== '.env.example'
     || /(?:\.pem|\.key|\.p12|\.pfx)$/.test(lower)
     || /^(?:id_rsa|id_ed25519|credentials(?:\.json)?|secrets(?:\.json)?|\.git-credentials)$/.test(lower)

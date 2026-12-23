@@ -24,7 +24,7 @@ pnpm advanced --session demo
 pnpm advanced --session demo
 ```
 
-SessionStore 以显式会话 ID 索引 .mini-agent-sessions/ 中的 JSON 文件；默认不持久化。记录版本、运行范围指纹、时间、完整历史和计划，最大 2 MiB。运行范围包含模式、工作区、模型、系统指令、项目上下文及 CLI 工具定义等；配置不同应使用新的 ID。CLI 与 Web 会话使用不同范围，不自动互相导入。
+SessionStore 以显式会话 ID 索引 .mini-agent-sessions/ 中的 JSON 文件；CLI 默认不持久化；v0.7 Web 默认保存本地会话，可用 --ephemeral 禁用。记录版本、运行范围指纹、时间、完整历史和计划，最大 2 MiB。运行范围包含模式、工作区、模型、系统指令、项目上下文及 CLI 工具定义等；配置不同应使用新的 ID。CLI 与 Web 会话使用不同范围，不自动互相导入。
 
 每个成功轮次及 /clear 后保存：先写入权限为 0600 的临时文件并同步，再原子重命名替换上一个版本。本机独占锁阻止两个实例同时操作同一 ID；正常退出释放锁，旧 PID 已退出时尝试恢复锁。如 PID 被复用或锁损坏，应先确认旧进程已停止，再手动删除对应 .lock 文件。崩溃残留的 .tmp 文件可在确认进程停止后清理。
 
@@ -56,7 +56,7 @@ pnpm web --session web-demo
 pnpm web --workspace ./src --session review --port 3000
 ```
 
-访问 http://127.0.0.1:3000。采用原生 Node HTTP、HTML/CSS/JavaScript，无额外前端框架。/api/state 提供已提交消息及计划，/api/chat 通过 NDJSON 流式传输文本、工具状态和完成事件，/api/reset 清空会话。停止按钮中断请求并取消模型流；页面重新加载时从已提交历史恢复。服务器一次只处理一轮请求。
+访问 http://127.0.0.1:3000。第六阶段初版采用原生 Node HTTP、HTML/CSS/JavaScript；v0.7 已升级为 React/Vite/shadcn/ui，见 [Web 工作台改造说明](07-web-workbench.md)。/api/state 提供已提交消息及计划，/api/chat 通过 NDJSON 流式传输文本、工具状态和完成事件，/api/reset 清空会话。停止按钮中断请求并取消模型流；页面重新加载时从已提交历史恢复。服务器一次只处理一轮请求。
 
 模型凭据只在服务端环境变量中，API 不返回真实 Key。仅监听 127.0.0.1，校验 Host、Origin、请求类型和体积，禁止跨站调用，使用 CSP 及 textContent 渲染（不执行模型输出 HTML）。Web 默认内置计算、时间、规划和只读委派，指定工作区后可启用文件读取/搜索及项目指令；不注册写入、命令、MCP 或批准工具。不要公开此端口；多人远程使用还需认证、会话隔离、限流、审计、安全存储与 TLS。
 
