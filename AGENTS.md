@@ -1,10 +1,12 @@
-# Project instructions
+# 项目协作规范
 
-mini-agent is a learning-first TypeScript project for understanding an Agent Harness from scratch.
+mini-agent 是以学习 Agent Harness 为目标的 TypeScript 项目。
 
-- Keep the runtime independent of high-level agent frameworks. Add abstractions only when the current milestone needs them.
-- Model-specific transport belongs in models; session/runtime code depends on ModelProvider, not vendor SDKs.
-- Keep examples and tests self-contained; never read or commit real credentials. Use mock model responses for tests.
-- Before implementing tools or side effects, define an enforceable permission boundary; the model must not decide its own authority.
-- For each milestone, update README, add focused tests, and run pnpm check. If a check cannot run, state why.
-- Prefer clear TypeScript, small modules and meaningful comments at protocol or lifecycle boundaries.
+- 不依赖上层 Agent 框架；仅在当前里程碑确有需要时引入抽象。
+- 模型供应商的接入代码放在 models；会话、运行时只依赖 ModelProvider。
+- 代码命名、协议字段保留标准英文，文档、代码注释、命令行操作提示和错误信息尽量使用中文。
+- 注释解释协议、设计动机和生命周期边界，避免重复代码本身。
+- 本地开发默认使用 pnpm dev 或 pnpm chat，并自动加载 .env；禁止读取或提交真实凭据，测试使用 Mock。
+- 新增工具必须经过注册、参数校验和执行器；模型不得自行决定权限。引入有副作用的工具前，先实现可强制执行的权限边界。
+- 每个里程碑更新 README 和学习笔记，补充针对性测试，并执行 pnpm check；无法执行的检查必须如实说明。
+- 优先清晰的 TypeScript、小模块和可验证的行为，不做过度设计。

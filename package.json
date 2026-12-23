@@ -1,23 +1,27 @@
 {
   "name": "mini-agent",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "A learning-first AI agent runtime built from scratch in TypeScript.",
+  "description": "从零实现 TypeScript Agent Runtime 的学习项目",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node src/cli/index.ts",
-    "chat": "node src/cli/index.ts",
+    "dev": "node --env-file-if-exists=.env src/cli/index.ts",
+    "chat": "node --env-file-if-exists=.env src/cli/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm typecheck && pnpm test",
+    "agent": "node --env-file-if-exists=.env src/cli/index.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.3",
     "vitest": "^4.0.0"
   },
-  "packageManager": "pnpm@11.25.0"
+  "packageManager": "pnpm@11.25.0",
+  "dependencies": {
+    "zod": "^4.0.0"
+  }
 }

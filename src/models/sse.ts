@@ -1,4 +1,4 @@
-/** Parse SSE frames across arbitrary byte boundaries, including split UTF-8 characters. */
+/** 跨任意字节边界解析 SSE 帧，包括被分割的 UTF-8 字符。 */
 export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   const reader = body.getReader()
   const decoder = new TextDecoder()
@@ -27,7 +27,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
       buffer += done ? decoder.decode() : decoder.decode(value, { stream: true })
       let match: RegExpExecArray | null
       while ((match = /\r\n|\r|\n/.exec(buffer))) {
-        // A CR at the end of a chunk may be followed by LF in the next chunk.
+        // 分块末尾的 CR 可能和下一块的 LF 组成 CRLF。
         if (!done && match[0] === '\r' && match.index === buffer.length - 1) break
         const event = consumeLine(buffer.slice(0, match.index))
         buffer = buffer.slice(match.index + match[0].length)
@@ -35,7 +35,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
       }
       if (done) {
         completed = true
-        // SSE only dispatches events terminated by a blank line.
+        // SSE 仅分发以空行结束的事件。
         break
       }
     }

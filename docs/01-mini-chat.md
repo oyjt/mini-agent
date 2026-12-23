@@ -4,7 +4,7 @@
 
 ## 执行流程
 
-1. CLI 读取输入并构造 ChatSession。
+1. CLI 通过 pnpm dev 或 pnpm chat 启动，自动加载 .env，读取输入并构造 ChatSession。
 2. Session 将上一轮完整历史和新 user message 交给 ModelProvider。
 3. OpenAIProvider 发出 Chat Completions 请求，readSse 从字节流识别事件和多行 data。
 4. Provider 把供应商响应转成 text-delta、usage、finish 事件。
@@ -17,8 +17,8 @@
 - 观察第二轮请求的 messages，理解多轮对话不是模型自动保存历史。
 - 取消流和模拟网络中断，确认下一轮不携带半途失败的回答。
 
-## 本阶段限制
+## 第一阶段的边界
 
-仅支持 Chat Completions 文本消息；未实现 Function Calling、重试、持久化、上下文预算及完整供应商兼容。请求超时默认 120 秒。环境变量由使用者提供；不自动调用真实服务跑测试。
+第一阶段仅支持 Chat Completions 文本消息；第二阶段已加入 Function Calling，使用 --chat-only 可复现第一阶段。重试、持久化、上下文预算及完整供应商兼容尚未实现。请求超时默认 120 秒。环境变量由使用者提供；不自动调用真实服务跑测试。
 
-下一阶段从统一 Tool 定义和结构化参数开始，将工具调用加入消息协议；再由有最大步数、取消与权限检查的 Agent Loop 调度。
+继续阅读 [02 · Mini Agent](02-mini-agent.md)，了解工具定义和有界 Agent Loop。

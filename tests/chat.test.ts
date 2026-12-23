@@ -12,7 +12,7 @@ function frames(...data: string[]) {
 function bytes(text: string): ReadableStream<Uint8Array> {
   return new ReadableStream({
     start(controller) {
-      // Split every byte, including CRLF and multi-byte Unicode characters.
+      // 逐字节切分，包括 CRLF 和多字节 Unicode 字符。
       for (const byte of new TextEncoder().encode(text)) controller.enqueue(Uint8Array.of(byte))
       controller.close()
     },
@@ -33,14 +33,14 @@ async function collect<T>(events: AsyncIterable<T>): Promise<T[]> {
   return output
 }
 
-describe('SSE parser', () => {
-  it('handles split UTF-8, CRLF, comments, multiple data fields and ignores partial final events', async () => {
+describe('SSE 解析', () => {
+  it('处理分片 UTF-8、CRLF、注释和多行 data，忽略未结束的事件', async () => {
     expect(await collect(readSse(bytes(': heartbeat\r\ndata: 你好\r\ndata: world\r\n\r\ndata: [DONE]\n\ndata: truncated'))))
       .toEqual(['你好\nworld', '[DONE]'])
   })
 })
 
-describe('OpenAI transport', () => {
+describe('OpenAI 传输层', () => {
   const stream = frames(
     JSON.stringify({ choices: [{ delta: { content: '你' } }] }),
     JSON.stringify({ choices: [{ delta: { content: '好' }, finish_reason: 'stop' }] }),
@@ -48,7 +48,7 @@ describe('OpenAI transport', () => {
     '[DONE]',
   )
 
-  it('sends messages and assembles a response with usage', async () => {
+  it('发送消息并合并流响应与用量', async () => {
     const p = provider(async (url, init) => {
       expect(String(url)).toBe('https://api.openai.com/v1/chat/completions')
       expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-key')
@@ -64,19 +64,19 @@ describe('OpenAI transport', () => {
       usage: { inputTokens: 3, outputTokens: 2, totalTokens: 5 },
     })
   })
-  it('reports HTTP failure without echoing response content', async () => {
+  it('HTTP 错误不回显响应正文', async () => {
     const p = provider(async () => new Response('secret', { status: 401 }))
     await expect(p.generate({ messages: [] })).rejects.toThrow('HTTP 401')
   })
-  it('rejects malformed, interrupted and prematurely completed streams', async () => {
+  it('拒绝格式错误、中断以及提前结束的流', async () => {
     for (const content of [frames('{'), frames(JSON.stringify({ choices: [{ delta: { content: 'partial' } }] })), frames('[DONE]')]) {
       await expect(provider(async () => sse(content)).generate({ messages: [] })).rejects.toThrow()
     }
   })
-  it('rejects non-SSE response', async () => {
-    await expect(provider(async () => new Response('{}')).generate({ messages: [] })).rejects.toThrow('Expected an SSE')
+  it('拒绝非 SSE 响应', async () => {
+    await expect(provider(async () => new Response('{}')).generate({ messages: [] })).rejects.toThrow('预期模型返回 SSE 流')
   })
-  it('propagates cancellation to transport', async () => {
+  it('将取消信号传递给传输层', async () => {
     const signal = new AbortController()
     const p = provider(async (_url, init) => {
       signal.abort(new Error('cancelled in test'))
@@ -85,7 +85,7 @@ describe('OpenAI transport', () => {
     })
     await expect(p.generate({ messages: [], signal: signal.signal })).rejects.toThrow('cancelled in test')
   })
-  it('requires explicit model and secure custom endpoints', () => {
+  it('要求显式配置模型与安全的服务地址', () => {
     expect(() => new OpenAIProvider({ apiKey: 'test', model: '' })).toThrow('OPENAI_MODEL')
     expect(() => new OpenAIProvider({ apiKey: 'test', model: 'm', baseUrl: 'http://remote.example/v1' })).toThrow('HTTPS')
   })
@@ -95,7 +95,7 @@ describe('ChatSession', () => {
   function mock(events: (request: ModelRequest) => AsyncIterable<ModelEvent>): ModelProvider {
     return { stream: events, generate: request => collectResponse(events(request)) }
   }
-  it('retains complete turns and reset preserves system prompt', async () => {
+  it('保存完整轮次且清空后保留系统提示', async () => {
     const requests: ModelRequest[] = []
     const session = new ChatSession(mock(async function* (request) {
       requests.push(request)
@@ -114,7 +114,7 @@ describe('ChatSession', () => {
     session.reset()
     expect(session.history).toEqual([{ role: 'system', content: 'system' }])
   })
-  it('does not commit failed or abandoned turns and releases busy flag', async () => {
+  it('失败或放弃的轮次不提交，并释放运行状态', async () => {
     const session = new ChatSession(mock(async function* () {
       yield { type: 'text-delta', text: 'partial' }
       throw new Error('network error')
@@ -123,12 +123,12 @@ describe('ChatSession', () => {
     expect(session.history).toHaveLength(1)
     const pending = session.send('abandon')
     await pending.next()
-    await expect(collect(session.send('concurrent'))).rejects.toThrow('already running')
+    await expect(collect(session.send('concurrent'))).rejects.toThrow('已有一轮对话')
     await pending.return(undefined)
     expect(session.history).toHaveLength(1)
     await expect(collect(session.send('again'))).rejects.toThrow('network error')
   })
-  it('does not commit cancelled turns', async () => {
+  it('取消的轮次不提交', async () => {
     const abort = new AbortController()
     const session = new ChatSession(mock(async function* () {
       yield { type: 'text-delta', text: 'partial' }

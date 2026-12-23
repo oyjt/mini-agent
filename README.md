@@ -1,46 +1,77 @@
 # mini-agent
 
-从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。无需 LangChain、LangGraph 或其他 Agent 框架。
+从零实现一个 TypeScript Agent Harness，以项目驱动学习 Agent Runtime。不依赖 LangChain、LangGraph 等 Agent 框架。
 
-当前里程碑：**01 · Mini Chat**。先掌握模型交互、SSE 流式输出与多轮会话，再加入工具调用和 Agent Loop。
+当前里程碑：**02 · Mini Agent**。模型交互、多轮会话、流式输出、工具调用和有界 Agent Loop 已实现。
 
 ## 快速开始
 
-需要 Node.js 24+ 与 pnpm。安装依赖并复制配置：
+需要 Node.js 24+ 和 pnpm。
 
 ```bash
+git clone https://github.com/oyjt/mini-agent.git
+cd mini-agent
 pnpm install
 cp .env.example .env
 ```
 
-在 .env 中填写模型服务的 API Key 和模型名。默认使用 OpenAI Chat Completions API，也可显式配置兼容的 OPENAI_BASE_URL（请仅使用自己信任的服务）。
+Windows PowerShell 使用 `Copy-Item .env.example .env`。编辑项目根目录的 .env：
+
+```dotenv
+OPENAI_API_KEY=你的 API Key
+OPENAI_MODEL=你的模型名称
+OPENAI_BASE_URL=https://api.openai.com/v1
+```
+
+默认使用 OpenAI Chat Completions API，可配置明确支持 **流式 Function Calling** 的兼容服务。仅向自己信任的模型服务提供 Key 和对话内容。请勿提交 .env。
 
 ```bash
-node --env-file=.env src/cli/index.ts
-node --env-file=.env src/cli/index.ts "用一句话解释 Agent Loop"
+pnpm dev
+# 或
+pnpm chat
 ```
 
-或事先设置环境变量，使用 `pnpm chat`。支持 `--model`、`--system`、`--usage`、`--help`。交互模式输入 /clear 清空历史、/exit 退出。Ctrl+C 取消当前响应。会话仅驻留内存；失败或取消的轮次不写入历史。流式响应可能包含部分已显示文本。
+两个命令均通过 Node.js 的 `--env-file-if-exists=.env` 自动加载配置；已导出的环境变量优先，未创建 .env 时可直接使用环境变量。启动参数、工具名称及协议字段使用英文标准命名，交互提示使用中文。
 
-`--usage` 请求服务端输出 token 用量；并非所有兼容服务都支持 `stream_options`，此时不传该选项即可。当前仅支持文本输出、不启用工具或自动调用。API 请求可能产生费用；测试不需要 API Key。
-
-## 结构
-
-```text
-src/
-  models/     ModelProvider、Chat Completions、SSE 解析
-  core/       ChatSession（多轮上下文与提交边界）
-  cli/        交互式命令行
-tests/        Mock 模型与 HTTP 流式测试
-docs/         学习笔记与路线图
+```bash
+pnpm chat "请调用计算器计算 27 乘以 34"
+pnpm chat "现在 UTC 时间是多少？"
+pnpm chat --chat-only "用一句话解释 Agent Loop"
+pnpm chat --max-steps 4 --usage "计算 10 除以 3"
+pnpm chat --help
 ```
+
+输入 /clear 清空会话、/exit 退出，Ctrl+C 取消当前响应。会话驻留内存；失败或取消的轮次不写入历史。流式响应可能已显示部分文本。工具进度显示在 stderr，模型文本输出到 stdout。
+
+`--usage` 请求服务端返回 token 用量；部分兼容服务不支持 `stream_options`，此时可不传。真实 API 请求可能产生费用；测试不使用真实 API Key。
+
+## Agent Loop
 
 ```mermaid
 flowchart LR
-  CLI --> Session[ChatSession]
-  Session --> Provider[ModelProvider]
-  Provider --> OpenAI[OpenAI-compatible provider]
-  OpenAI --> SSE[SSE decoder]
+  CLI --> Session[会话管理]
+  Session --> Loop[Agent Loop]
+  Loop --> Provider[ModelProvider]
+  Provider --> Loop
+  Loop -->|工具调用| Executor[参数校验与工具执行]
+  Executor -->|工具结果| Loop
+  Loop -->|最终回答| Session
+```
+
+每轮默认最多调用模型 8 次，最多执行 16 个工具调用。模型发出调用请求，运行时决定是否执行：仅白名单里的工具可运行，输入必须通过 Zod 校验。工具错误会作为结构化结果回填，由模型决定修正或回答；协议错误、取消或步数超限终止本轮。
+
+当前只有两个无副作用内置工具：calculator（四则运算，不使用 eval）和 current_time（UTC 时间）。不支持任意命令、文件或网络工具。需要纯文本对话时使用 `--chat-only`。
+
+## 目录结构
+
+```text
+src/
+  models/     统一模型接口、Chat Completions、SSE 解析
+  core/       Agent Loop、多轮会话与历史提交边界
+  tools/      工具定义、注册、校验、执行器与内置工具
+  cli/        命令行入口
+tests/        Mock 模型、工具执行和 HTTP 流式集成测试
+docs/         学习笔记
 ```
 
 ## 测试
@@ -51,15 +82,15 @@ pnpm typecheck
 pnpm check
 ```
 
-使用 Node.js 自带的 TypeScript 类型剥离直接运行 CLI，Vitest 用于测试。运行时零第三方依赖。
+使用 Node.js 内置 TypeScript 类型剥离运行 CLI，Zod 校验工具参数，Vitest 执行测试。真实模型的响应质量和不同供应商的兼容性需要单独验证。
 
 ## 路线图
 
-- [x] 01 Mini Chat：模型抽象、SSE、CLI、多轮历史、取消、Mock 测试
-- [ ] 02 Mini Agent：Tool Registry、JSON Schema、Tool Executor、Agent Loop、步数限制
+- [x] 01 Mini Chat：模型接口、SSE、CLI、多轮历史、取消、Mock 测试（[学习笔记](docs/01-mini-chat.md)）
+- [x] 02 Mini Agent：工具注册、JSON Schema、执行器、Agent Loop、步数限制（[学习笔记](docs/02-mini-agent.md)）
 - [ ] 03 Mini Coding Agent：受限文件读取/搜索/编辑、明确授权的命令执行
 - [ ] 04 Extensible Agent：MCP、Skills、Hooks、AGENTS.md
 - [ ] 05 Advanced Agent：上下文压缩、规划、Subagent、权限策略
 - [ ] 06 Production Agent：持久化、恢复、沙箱、评估与 UI
 
-每个阶段都保持可运行、可验证，避免提前搭建空目录。详见 [第一阶段学习笔记](docs/01-mini-chat.md)。
+每个阶段都保持可运行、可验证，避免提前搭建空目录。

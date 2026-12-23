@@ -1,14 +1,15 @@
-import type { Message, ModelEvent, ModelProvider } from '../models/provider.ts'
+import type { Message, ModelProvider } from '../models/provider.ts'
+import { AgentLoop, type AgentEvent, type LoopOptions } from './loop.ts'
 
-/** A session commits a turn only after its model stream completes successfully. */
+/** 一轮成功完成才提交完整消息链；失败、取消不留下半截对话。 */
 export class ChatSession {
   private messages: Message[]
-  private readonly provider: ModelProvider
+  private readonly loop: AgentLoop
   private readonly system: string
   private busy = false
 
-  constructor(provider: ModelProvider, system = 'You are a helpful assistant.') {
-    this.provider = provider
+  constructor(provider: ModelProvider, system = '你是一位乐于助人的 AI 助手。', options: LoopOptions = {}) {
+    this.loop = new AgentLoop(provider, options)
     this.system = system
     this.messages = this.initialMessages()
   }
@@ -17,33 +18,23 @@ export class ChatSession {
     return this.system ? [{ role: 'system', content: this.system }] : []
   }
 
-  get history(): readonly Message[] {
-    return this.messages.map(message => ({ ...message }))
-  }
+  get history(): readonly Message[] { return structuredClone(this.messages) }
 
   reset(): void {
-    if (this.busy) throw new Error('Cannot reset during a turn')
+    if (this.busy) throw new Error('当前对话尚未结束，不能清空')
     this.messages = this.initialMessages()
   }
 
-  async *send(text: string, signal?: AbortSignal): AsyncGenerator<ModelEvent> {
-    if (this.busy) throw new Error('A turn is already running')
-    if (!text.trim()) throw new Error('Message must not be empty')
+  async *send(text: string, signal?: AbortSignal): AsyncGenerator<AgentEvent> {
+    if (this.busy) throw new Error('已有一轮对话正在运行')
+    if (!text.trim()) throw new Error('消息不能为空')
     signal?.throwIfAborted()
     this.busy = true
     const user: Message = { role: 'user', content: text }
-    let answer = ''
-    let finished = false
     try {
-      for await (const event of this.provider.stream({ messages: [...this.history, user], signal })) {
-        signal?.throwIfAborted()
-        if (event.type === 'text-delta') answer += event.text
-        if (event.type === 'finish') finished = true
-        yield event
-      }
+      const added = yield* this.loop.run([...this.history, user], signal)
       signal?.throwIfAborted()
-      if (!finished) throw new Error('Model stream did not finish')
-      this.messages.push(user, { role: 'assistant', content: answer })
+      this.messages.push(user, ...added)
     } finally {
       this.busy = false
     }
