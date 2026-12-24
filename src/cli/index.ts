@@ -16,7 +16,7 @@ import { Workspace } from '../tools/coding/workspace.ts'
 import type { Approve } from '../tools/coding/permission.ts'
 import type { Usage } from '../models/provider.ts'
 
-const help = `mini-agent 0.6 — Production Agent
+const help = `mini-agent 0.8 — Production Agent
 用法：
   pnpm dev [消息]
   pnpm chat [--model MODEL] [--system PROMPT] [--usage] [消息]

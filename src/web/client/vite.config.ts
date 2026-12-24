@@ -1,11 +1,9 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 const path = (value: string) => fileURLToPath(new URL(value,import.meta.url))
 export default defineConfig({
-  root: path('./'), plugins:[react(),tailwindcss()],
-  resolve:{alias:{'@':path('./src')}},
+  root: path('./'), plugins:[tailwindcss()],
   build:{outDir:path('../../../.mini-agent-web-dist'),emptyOutDir:true},
   server:{host:'127.0.0.1',port:5173,strictPort:true,proxy:{
     '/api': {target:'http://127.0.0.1:3000',changeOrigin:true,configure(proxy){

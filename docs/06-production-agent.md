@@ -56,7 +56,7 @@ pnpm web --session web-demo
 pnpm web --workspace ./src --session review --port 3000
 ```
 
-访问 http://127.0.0.1:3000。第六阶段初版采用原生 Node HTTP、HTML/CSS/JavaScript；v0.7 已升级为 React/Vite/shadcn/ui，见 [Web 工作台改造说明](07-web-workbench.md)。/api/state 提供已提交消息及计划，/api/chat 通过 NDJSON 流式传输文本、工具状态和完成事件，/api/reset 清空会话。停止按钮中断请求并取消模型流；页面重新加载时从已提交历史恢复。服务器一次只处理一轮请求。
+访问 http://127.0.0.1:3000。第六阶段初版采用原生 Node HTTP、HTML/CSS/JavaScript；v0.8 轻量化为原生 HTML、Vanilla TypeScript、Vite 和 Tailwind CSS，见 [Web 工作台改造说明](07-web-workbench.md)。/api/state 提供已提交消息及计划，/api/chat 通过 NDJSON 流式传输文本、工具状态和完成事件，/api/reset 清空会话。停止按钮中断请求并取消模型流；页面重新加载时从已提交历史恢复。服务器一次只处理一轮请求。
 
 模型凭据只在服务端环境变量中，API 不返回真实 Key。仅监听 127.0.0.1，校验 Host、Origin、请求类型和体积，禁止跨站调用，使用 CSP 及 textContent 渲染（不执行模型输出 HTML）。Web 默认内置计算、时间、规划和只读委派，指定工作区后可启用文件读取/搜索及项目指令；不注册写入、命令、MCP 或批准工具。不要公开此端口；多人远程使用还需认证、会话隔离、限流、审计、安全存储与 TLS。
 

@@ -1,2 +1,128 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><meta name="color-scheme" content="light dark"/><title>Mini Agent · 本地工作台</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>Mini Agent · 本地工作台</title></head>
+<body class="bg-background text-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M15 7l4 4M10 13l8-8a2.8 2.8 0 0 1 4 4l-8 8-5 1Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-4A8.5 8.5 0 1 1 20.5 11.5Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-3.3 8-8 10-4.7-2-8-5-8-10V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M12 20V5m-6 6 6-6 6 6" stroke-width="2.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h6"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></symbol>
+</svg>
+
+<div id="app" class="flex h-dvh min-h-0 overflow-hidden">
+  <aside id="desktop-sidebar" class="hidden w-[248px] shrink-0 border-r md:flex" aria-label="会话侧栏"></aside>
+  <main class="relative flex min-w-0 flex-1 flex-col">
+    <header class="flex h-15 shrink-0 items-center justify-between gap-2 px-3 sm:px-4">
+      <div class="flex min-w-0 items-center gap-2">
+        <button id="mobile-open" type="button" class="icon-button md:hidden" data-action="sidebar-open" aria-label="展开会话侧栏" title="展开会话侧栏"><svg><use href="#i-panel"/></svg></button>
+        <button id="desktop-open" type="button" class="icon-button hidden md:block" data-action="sidebar-open" aria-label="展开侧栏" title="展开侧栏" hidden><svg><use href="#i-panel"/></svg></button>
+        <strong class="whitespace-nowrap text-[17px] font-semibold tracking-tight">Mini Agent</strong>
+        <span id="header-model" class="hidden max-w-40 truncate text-xs text-muted-foreground lg:block"></span>
+      </div>
+      <div class="flex shrink-0 items-center gap-1.5">
+        <span class="flex items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-1.5 text-xs text-emerald-700 dark:text-emerald-400" title="只读模式"><svg class="size-3.5"><use href="#i-shield"/></svg><span class="hidden sm:inline">只读模式</span></span>
+        <button id="plan-toggle" type="button" data-action="plan-toggle" class="flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs hover:bg-muted" aria-expanded="false"><svg class="size-4"><use href="#i-plan"/></svg>计划<span id="plan-count" class="text-muted-foreground"></span></button>
+        <details id="session-menu" class="relative">
+          <summary class="icon-button list-none" aria-label="会话操作" title="会话操作"><svg><use href="#i-more"/></svg></summary>
+          <div class="absolute right-0 top-10 z-20 w-40 rounded-xl border bg-background p-1 shadow-lg">
+            <button class="menu-item" type="button" data-action="rename" data-session-action><svg class="size-4"><use href="#i-edit"/></svg>重命名</button>
+            <button class="menu-item text-destructive" type="button" data-action="delete" data-session-action><svg class="size-4"><use href="#i-trash"/></svg>删除会话</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <div id="scroll" class="min-h-0 flex-1 overflow-y-auto">
+      <div id="empty" class="mx-auto flex min-h-full max-w-[760px] flex-col items-center justify-center px-5 pb-10 text-center">
+        <span class="mark size-12 text-2xl">m</span><h1 id="empty-title" class="mt-5 text-[26px] font-semibold tracking-tight sm:text-[30px]">正在加载工作台…</h1>
+        <p class="mt-2 text-sm leading-6 text-muted-foreground">分析代码、规划任务，或探索 Agent 的运行机制。</p>
+        <div class="mt-7 grid w-full max-w-[630px] gap-2 sm:grid-cols-3">
+          <button class="starter" type="button" data-prompt="请解释 mini-agent 的 Agent Loop 关键链路"><svg><use href="#i-file"/></svg><b>分析 Agent Loop</b><span>理解核心执行链路</span></button>
+          <button class="starter" type="button" data-prompt="请制定一个 Agent Runtime 的学习计划"><svg><use href="#i-plan"/></svg><b>制定任务计划</b><span>拆解并跟踪任务</span></button>
+          <button class="starter" type="button" data-prompt="请说明只读 Agent 的权限边界"><svg><use href="#i-shield"/></svg><b>理解权限边界</b><span>分析隔离机制</span></button>
+        </div>
+      </div>
+      <div id="conversation" class="mx-auto flex w-full max-w-[800px] flex-col gap-9 px-4 pb-9 pt-8 sm:px-7" hidden>
+        <p id="conversation-title" class="text-center text-xs text-muted-foreground"></p>
+        <div id="turns" class="flex flex-col gap-9"></div>
+        <div id="draft"></div>
+      </div>
+    </div>
+    <div class="shrink-0 bg-background px-3 pb-[max(10px,env(safe-area-inset-bottom))] sm:px-6">
+      <div class="mx-auto max-w-[748px]">
+        <div id="jump-wrap" class="mb-2 text-center" hidden><button type="button" data-action="jump" class="rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-muted">跳到最新消息 ↓</button></div>
+        <p id="error" class="mb-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert" hidden></p>
+        <p id="status" class="pb-1.5 pl-3 text-xs text-muted-foreground" role="status" hidden></p>
+        <form id="composer" class="rounded-3xl border bg-background p-2.5 shadow-[0_8px_28px_#00000009] focus-within:border-muted-foreground/50 sm:p-3">
+          <textarea id="prompt" class="block w-full min-h-9 max-h-[150px] resize-none border-0 bg-transparent px-2 py-1.5 text-[15px] leading-6 outline-none" rows="1" maxlength="8000" aria-label="消息" placeholder="向 Mini Agent 提问…"></textarea>
+          <div class="mt-1.5 flex items-center gap-2 px-1">
+            <span class="flex items-center gap-1 rounded-full border px-2 py-1.5 text-xs text-muted-foreground"><svg class="size-3.5"><use href="#i-shield"/></svg>只读</span>
+            <span class="ml-auto hidden text-xs text-muted-foreground sm:block">Enter 发送 · Shift + Enter 换行</span>
+            <button id="send" class="send-button ml-auto sm:ml-1" type="submit" aria-label="发送" title="发送" disabled><svg class="size-5"><use href="#i-arrowup"/></svg></button>
+            <button id="stop" class="send-button ml-auto sm:ml-1" type="button" data-action="stop" aria-label="停止生成" title="停止生成" hidden><svg class="size-4"><use href="#i-stop"/></svg></button>
+          </div>
+        </form><p class="pt-2.5 text-center text-[11px] leading-4 text-muted-foreground">本地只读 Agent · 模型可能出现错误，请核实重要信息。</p>
+      </div>
+    </div>
+  </main>
+  <aside id="desktop-plan" class="hidden w-[290px] shrink-0 border-l min-[900px]:block" aria-label="任务计划" hidden></aside>
+</div>
+<dialog id="mobile-sidebar" class="drawer drawer-left" aria-label="会话侧栏"><div id="mobile-sidebar-content" class="h-full"></div></dialog>
+<dialog id="mobile-plan" class="drawer drawer-right" aria-label="任务计划"><div id="mobile-plan-content" class="h-full"></div></dialog>
+
+<dialog id="session-dialog" class="modal" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+  <form id="session-form">
+    <div class="flex items-center justify-between"><h2 id="dialog-title" class="text-lg font-semibold"></h2><button type="button" data-action="dialog-close" class="icon-button" aria-label="关闭对话框"><svg><use href="#i-close"/></svg></button></div>
+    <p id="dialog-description" class="my-3 text-sm leading-6 text-muted-foreground"></p>
+    <input id="session-title-input" aria-label="会话名称" class="w-full rounded-lg border bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring" maxlength="100" hidden>
+    <div class="mt-5 flex justify-end gap-2"><button type="button" data-action="dialog-close" class="rounded-lg border px-4 py-2 text-sm hover:bg-muted">取消</button><button id="dialog-confirm" type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"></button></div>
+  </form>
+</dialog>
+<div id="toast" class="fixed bottom-8 left-1/2 z-50 -translate-x-1/2 rounded-full bg-primary px-4 py-2 text-xs text-primary-foreground shadow" role="status" hidden></div>
+
+<template id="sidebar-template">
+  <div class="flex h-full min-h-0 w-full flex-col gap-4 bg-sidebar px-3 pb-3 pt-3.5">
+    <div class="flex items-center justify-between px-1"><div class="flex items-center gap-2 text-[15px] font-bold tracking-tight"><span class="mark size-8 text-base">m</span>mini-agent</div><button type="button" class="icon-button" data-action="sidebar-close" aria-label="收起侧栏" title="收起侧栏"><svg><use href="#i-panel"/></svg></button></div>
+    <button type="button" class="nav-button" data-action="new" data-session-action><svg><use href="#i-edit"/></svg>新对话</button>
+    <label class="flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-muted-foreground"><svg class="size-4"><use href="#i-search"/></svg><input type="search" data-search placeholder="搜索会话" aria-label="搜索会话" class="w-full min-w-0 bg-transparent text-sm text-foreground outline-none"></label>
+    <div class="flex items-center gap-2.5 rounded-xl border p-3"><svg class="size-5 text-muted-foreground"><use href="#i-folder"/></svg><div class="min-w-0"><p data-workspace class="truncate text-sm font-medium">本地工作台</p><p data-mode class="mt-0.5 text-xs text-muted-foreground"></p></div></div>
+    <nav class="min-h-0 flex-1 overflow-auto" data-sessions aria-label="历史会话"></nav>
+    <div class="mt-auto grid gap-1 border-t pt-2">
+      <div class="flex items-center gap-2 px-2.5 pt-2 text-xs text-muted-foreground"><span class="size-2 shrink-0 rounded-full bg-emerald-600"></span><span data-storage>本地运行</span></div>
+      <div data-model class="truncate px-2.5 pb-2 text-xs text-muted-foreground lg:hidden"></div>
+      <button type="button" class="nav-button" data-action="theme"><svg><use data-theme-icon href="#i-moon"/></svg><span data-theme-label>切换深色模式</span></button>
+    </div>
+  </div>
+</template>
+<template id="plan-template">
+  <div class="flex h-full min-h-0 flex-col bg-background">
+    <header class="flex h-15 shrink-0 items-center justify-between border-b px-4"><strong>任务计划</strong><button type="button" class="icon-button" data-action="plan-close" aria-label="关闭任务计划"><svg class="size-4"><use href="#i-close"/></svg></button></header>
+    <div class="min-h-0 flex-1 overflow-auto p-5">
+      <p data-plan-empty class="text-sm leading-6 text-muted-foreground">复杂任务中，Agent 会创建并更新计划。你也可以直接要求它制定计划。</p>
+      <div data-plan-content hidden>
+        <div class="flex items-center justify-between text-xs"><span data-plan-status class="text-emerald-600 dark:text-emerald-400"></span><span data-plan-count class="text-muted-foreground"></span></div>
+        <progress data-progress class="plan-progress mt-3 w-full" value="0" max="1"></progress>
+        <ol data-steps class="mt-5 space-y-5"></ol>
+      </div>
+      <div class="mt-6 border-t pt-5" data-run-info hidden><p class="text-xs text-muted-foreground">最近一次运行</p><div data-metrics class="mt-3 grid grid-cols-2 gap-2"></div><p data-compaction class="mt-3 text-xs leading-5 text-muted-foreground" hidden></p></div>
+      <div class="mt-6 flex gap-2 rounded-lg bg-muted/60 p-3 text-xs leading-5 text-muted-foreground"><svg class="mt-0.5 size-4 text-emerald-600"><use href="#i-shield"/></svg>Web 为只读模式，文件写入及命令执行需要在 CLI 中逐次授权。</div>
+    </div>
+  </div>
+</template>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

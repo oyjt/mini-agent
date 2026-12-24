@@ -76,8 +76,8 @@ export async function startWebServer(options:WebOptions,port=3000){
   const server=createServer(async(req:IncomingMessage,res:ServerResponse)=>{
     res.setHeader('Cache-Control','no-store')
     res.setHeader('X-Content-Type-Options','nosniff')
-    // Radix 组件定位和滚动锁需要内联 CSS；脚本仍仅允许同源构建资源。
-    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    // 原生 HTML 组件无需内联 CSS，脚本与样式均限制为同源构建资源。
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     const address=server.address()
     const host=address&&typeof address!=='string'?'127.0.0.1:'+address.port:''
     if(req.headers.host!==host){json(res,403,{error:'仅允许本机访问'});return}
